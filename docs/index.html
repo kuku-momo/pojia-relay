@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>破甲中转站 / 破甲助手是什么：下载、接入与两个计费边界</title>
+<meta name="description" content="破甲助手（Windows 桌面端）与破甲中转站（API）的区别：各自做什么、怎么接入、桌面授权与 API 额度为什么分开计费，附常见问题。">
+<meta name="keywords" content="破甲中转站,破甲助手,破甲满血,pojia,破甲助手下载,AI中转站">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://kuku-momo.github.io/pojia-relay/">
+<meta property="og:type" content="article"><meta property="og:title" content="破甲中转站 / 破甲助手是什么：下载、接入与两个计费边界">
+<meta property="og:description" content="破甲助手（Windows 桌面端）与破甲中转站（API）的区别：各自做什么、怎么接入、桌面授权与 API 额度为什么分开计费，附常见问题。"><meta property="og:url" content="https://kuku-momo.github.io/pojia-relay/">
+<style>body{font:16px/1.8 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;background:#0b1220;color:#dbeafe;margin:0}
+.wrap{max-width:760px;margin:0 auto;padding:44px 22px 70px}
+nav{font-size:14px;color:#7f93b5;margin-bottom:24px}
+nav a{color:#67a4ff;text-decoration:none;margin-right:14px}
+h1{font-size:27px;line-height:1.35;margin:0 0 12px}
+.lead{color:#a9bad4;margin-bottom:24px}
+h2{font-size:19px;margin:30px 0 10px;padding-top:12px;border-top:1px solid #1c2740}
+p,li{color:#c2d0e6}
+ul,ol{margin:10px 0 10px 22px}
+li{margin:5px 0}
+code{background:#141f36;border:1px solid #1e2c49;border-radius:5px;padding:1px 6px;font-size:14px;color:#8fb8ff}
+pre{background:#101a2e;border:1px solid #1e2c49;border-radius:10px;padding:14px;overflow-x:auto}
+pre code{background:none;border:0;color:#cfe0ff;font-size:13px}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14px}
+th,td{border:1px solid #1e2c49;padding:8px 10px;text-align:left}th{background:#101a2e;color:#a9bad4}
+.cta{display:block;background:linear-gradient(135deg,#2f6bff,#6b46ff);color:#fff;text-decoration:none;padding:13px 20px;border-radius:10px;font-weight:600;text-align:center;margin:24px 0}
+.note{background:#0f1a2c;border-left:3px solid #2f6bff;border-radius:0 8px 8px 0;padding:11px 15px;margin:14px 0;color:#a9bad4}
+footer{margin-top:40px;padding-top:16px;border-top:1px solid #1c2740;color:#6b7f9e;font-size:13px}
+footer a{color:#67a4ff;text-decoration:none;margin-right:12px}</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","inLanguage":"zh-CN","mainEntity":[{"@type":"Question","name":"破甲助手和破甲中转站有什么区别？","acceptedAnswer":{"@type":"Answer","text":"破甲助手是 Windows 桌面端，管理技能与客户端配置；破甲中转站是 HTTP API 端点，负责回答模型请求。两者计费独立。"}},{"@type":"Question","name":"桌面授权含 API 额度吗？","acceptedAnswer":{"@type":"Answer","text":"不含。桌面授权与 API 按量计费分开结算。"}},{"@type":"Question","name":"base_url 该怎么填？","acceptedAnswer":{"@type":"Answer","text":"OpenAI 兼容客户端填 https://ai.tt2066.top/v1；Anthropic 兼容客户端（Claude Code）填 https://ai.tt2066.top，不带 /v1。"}}]}</script>
+</head><body><div class="wrap">
+<nav><a href="https://kuku-momo.github.io/">文档入口</a><a href="https://kuku-momo.github.io/ai-relay/">接入总览</a><a href="https://kuku-momo.github.io/ai-relay/setup/">错误码</a><a href="https://ai.tt2066.top/">中转站</a></nav>
+<h1>破甲中转站 / 破甲助手：一个桌面端，一个 API 端点</h1>
+<p class="lead">名字像是一件事，其实是两件：桌面端装在本机管配置与技能，中转站是 HTTP 端点回答模型请求。混在一起，就会把授权当成额度。</p>
+
+<h2>各自做什么</h2>
+<table>
+<tr><th></th><th>破甲助手（桌面端）</th><th>破甲中转站（API）</th></tr>
+<tr><td>形态</td><td>Windows 应用</td><td>HTTP 接口</td></tr>
+<tr><td>管什么</td><td>技能、各客户端配置、本地代理、配置诊断</td><td>模型请求与路由</td></tr>
+<tr><td>要不要装</td><td>要</td><td>不要，填 base_url</td></tr>
+<tr><td>计费</td><td>桌面授权</td><td>按量计费</td></tr>
+</table>
+<div class="note">桌面授权<b>不含</b> API 额度。买了桌面端不等于有调用量，两边分别算——这是新用户最容易误判的一条。</div>
+
+<h2>接入三步</h2>
+<ol>
+<li>装桌面端并登录；</li>
+<li>在中转站生成 API Key（只显示一次）；</li>
+<li>客户端 base_url 指向中转站，模型名填账号里已启用的。</li>
+</ol>
+<pre><code># OpenAI 兼容
+curl https://ai.tt2066.top/v1/models -H "Authorization: Bearer $RELAY_KEY"
+
+# Claude Code（Anthropic 兼容，base 不带 /v1）
+export ANTHROPIC_BASE_URL=https://ai.tt2066.top
+export ANTHROPIC_AUTH_TOKEN=$RELAY_KEY</code></pre>
+
+<h2>常见问题</h2>
+<p><b>base_url 填到哪？</b>OpenAI 兼容到 <code>/v1</code>，Anthropic 兼容到域名。两套相反。</p>
+<p><b>403 是什么？</b>模型未在该账号启用，或 Key 没有该模型权限。</p>
+<p><b>能多个 Key 吗？</b>能，按项目分开，泄露只吊销一个。</p>
+
+<a class="cta" href="https://ai.tt2066.top/">打开中转站</a>
+<p>完整接入说明见 <a href="https://kuku-momo.github.io/ai-relay/">AI 中转站接入文档</a>，官方指南在 <a href="https://ai.tt2066.top/guide/">ai.tt2066.top/guide</a>。</p>
+<footer><a href="https://kuku-momo.github.io/">入口</a><a href="https://kuku-momo.github.io/ai-relay/">接入总览</a><a href="https://ai.tt2066.top/">ai.tt2066.top</a></footer>
+</div></body></html>
